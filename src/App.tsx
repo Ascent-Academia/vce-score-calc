@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import logo from './assets/ascent-logo.svg?raw';
 import mark from './assets/ascent-mark.svg?raw';
 import { AtarCalculator, newUid, type SubjectRow } from './components/AtarCalculator';
@@ -78,6 +78,7 @@ export default function App() {
     }
   }, [estimateFor.studyId]);
   const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     try {
@@ -90,11 +91,11 @@ export default function App() {
   const share = async () => {
     const hash = encodeSharedCalculation({ year, rows, extras });
     const url = `${location.origin}${location.pathname}#${hash}`;
-    try {
-      await navigator.clipboard.writeText(url);
+    if (await copyText(url)) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
+    } else {
       location.hash = hash;
     }
   };
@@ -121,7 +122,6 @@ export default function App() {
         </a>
         <div className="brand-title">
           <h1>VCE ATAR &amp; Study Score Calculator</h1>
-          <p>Built on official VCAA and VTAC data</p>
         </div>
         <div className="top-controls">
           <GlassSelect
@@ -130,11 +130,27 @@ export default function App() {
             onChange={setYear}
             options={YEARS.map((y) => ({ value: y, label: String(y), hint: y === LATEST_YEAR ? 'Latest' : undefined }))}
           />
-          {tab === 'atar' && (
-            <button type="button" className="glass-btn" onClick={share}>
-              {copied ? 'Link copied' : 'Share'}
-            </button>
-          )}
+          <button
+            type="button"
+            className={`glass-btn share-btn${copied ? ' copied' : ''}`}
+            onClick={share}
+            aria-label={copied ? 'Link copied' : 'Copy a link to your subjects and study scores'}
+            title={copied ? undefined : 'Copy share link'}
+          >
+            <svg className="share-link" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <svg className="share-check" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+            <span className="share-tip" aria-hidden="true">
+              Link copied
+            </span>
+          </button>
+          <span className="sr-only" role="status">
+            {copied ? 'Link copied to clipboard' : ''}
+          </span>
         </div>
       </header>
 
@@ -175,4 +191,38 @@ export default function App() {
       </footer>
     </div>
   );
+}
+
+/**
+ * Copies text to the clipboard. The async Clipboard API is blocked inside an embed (iframe)
+ * unless the host page grants clipboard-write, so fall back to the older copy command, which
+ * frames allow during a click.
+ */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // fall through to the legacy copy command
+  }
+  const focused = document.activeElement as HTMLElement | null;
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.left = '0';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  ta.remove();
+  focused?.focus({ preventScroll: true });
+  return ok;
 }
