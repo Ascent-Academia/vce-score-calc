@@ -34,7 +34,8 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'
         with:
-          path: dist
+          # The calculator lives at ascentacademia.com.au/atar-calculator/; this address only redirects there.
+          path: redirect
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
