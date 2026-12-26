@@ -1,5 +1,7 @@
 # Ascent Academia · VCE Study Score & ATAR Calculator
 
+> **Moved (December 2026).** The live calculator is part of the website: https://ascentacademia.com.au/atar-calculator/. The old GitHub Pages address only redirects there (`redirect/index.html`). To publish a change made here, run `npm run build` and copy `dist/` over `public/atar-calculator/app/` in the `ascent-academia-website` repo.
+
 A web app by [Ascent Academia](https://ascentacademia.com.au/) that estimates VCE study scores and ATARs using only official VCAA and VTAC data.
 
 - **Study score estimator**: enter SAC and exam percentages for any of 117 studies. It uses VCAA's statewide results for every graded assessment (mean, standard deviation, grade cut-offs and grade counts), the official weighting of each assessment and VCAA's published study score formula. It shows your grade on each assessment, your estimated study score with a likely range, and the exam score you need to reach a target.
